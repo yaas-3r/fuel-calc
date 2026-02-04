@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FuelPro Calculator</title>
+
+<style>
+:root {
+  --accent: #00ffd5;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.app {
+  width: 95%;
+  max-width: 420px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(15px);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 0 30px rgba(0,255,213,0.2);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+header h1 {
+  font-size: 24px;
+  color: var(--accent);
+}
+
+header p {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.card {
+  background: rgba(0,0,0,0.35);
+  padding: 15px;
+  border-radius: 16px;
+  margin-bottom: 15px;
+}
+
+label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+input, select {
+  width: 100%;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  background: #111;
+  color: #fff;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  border: none;
+  font-size: 16px;
+  background: var(--accent);
+  color: #000;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.result p {
+  font-size: 15px;
+  margin: 8px 0;
+}
+
+.highlight {
+  font-size: 20px;
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.reset {
+  margin-top: 10px;
+  background: #ff5252;
+}
+
+footer {
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <header>
+    <h1>⛽ FuelPro</h1>
+    <p>Trip cost & profit calculator</p>
+  </header>
+
+  <div class="card">
+    <label>Client Income (KES)</label>
+    <input type="number" id="income" placeholder="Amount client pays">
+
+    <label>Distance (km)</label>
+    <input type="number" id="km" placeholder="e.g. 120">
+
+    <label>Trip Type</label>
+    <select id="trip">
+      <option value="1">One Way</option>
+      <option value="2">Return Trip</option>
+    </select>
+
+    <label>Location</label>
+    <select id="location">
+      <option value="local">Local</option>
+      <option value="upcountry">Up-country</option>
+    </select>
+
+    <label>Diesel Price (KES / litre)</label>
+    <input type="number" id="diesel">
+
+    <label>Mileage Cost (KES)</label>
+    <input type="number" id="mileage" placeholder="Driver / wear & tear">
+  </div>
+
+  <button onclick="calculate()">Calculate Trip</button>
+
+  <div class="card result" id="result" style="display:none;">
+    <p>📏 Total Distance: <span class="highlight" id="totalKm"></span> km</p>
+    <p>⛽ Fuel Rate Used: <span class="highlight" id="rateUsed"></span> L/km</p>
+    <p>⛽ Litres Needed: <span class="highlight" id="litres"></span> L</p>
+    <p>💸 Fuel Cost: KES <span class="highlight" id="fuelCost"></span></p>
+    <p>➕ Mileage Cost: KES <span class="highlight" id="mileageCost"></span></p>
+    <p>📏 Cost per KM: KES <span id="perKm"></span></p>
+    <p>🏁 Total Trip Cost: <span class="highlight">KES <span id="final"></span></span></p>
+    <p>📈 Profit: <span class="highlight">KES <span id="profitResult"></span></span></p>
+  </div>
+
+  <button class="reset" onclick="resetApp()">Reset</button>
+
+  <footer>
+    Fuel rate changes with location
+  </footer>
+</div>
+
+<script>
+window.onload = () => {
+  const savedDiesel = localStorage.getItem("diesel");
+  if (savedDiesel) dieselInput.value = savedDiesel;
+};
+
+function calculate() {
+  const income = Number(incomeInput.value);
+  const km = Number(kmInput.value);
+  const trip = Number(tripSelect.value);
+  const diesel = Number(dieselInput.value);
+  const mileage = Number(mileageInput.value) || 0;
+  const location = locationSelect.value;
+
+  if (!income || !km || !diesel) {
+    alert("Please enter income, distance and diesel price");
+    return;
+  }
+
+  localStorage.setItem("diesel", diesel);
+
+  const rate = location === "upcountry" ? 0.2 : 0.18;
+  const totalKm = km * trip;
+  const litres = totalKm * rate;
+  const fuelCost = litres * diesel;
+  const totalTripCost = fuelCost + mileage;
+  const profit = income - totalTripCost;
+
+  totalKmEl.textContent = totalKm.toFixed(1);
+  rateUsedEl.textContent = rate.toFixed(2);
+  litresEl.textContent = litres.toFixed(2);
+  fuelCostEl.textContent = fuelCost.toFixed(2);
+  mileageCostEl.textContent = mileage.toFixed(2);
+  perKmEl.textContent = (totalTripCost / totalKm).toFixed(2);
+  finalEl.textContent = totalTripCost.toFixed(2);
+  profitResultEl.textContent = profit.toFixed(2);
+  profitResultEl.style.color = profit >= 0 ? "#00ffd5" : "#ff5252";
+
+  result.style.display = "block";
+}
+
+function resetApp() {
+  incomeInput.value = "";
+  kmInput.value = "";
+  mileageInput.value = "";
+  result.style.display = "none";
+}
+
+/* Element references */
+const incomeInput = document.getElementById("income");
+const kmInput = document.getElementById("km");
+const tripSelect = document.getElementById("trip");
+const locationSelect = document.getElementById("location");
+const dieselInput = document.getElementById("diesel");
+const mileageInput = document.getElementById("mileage");
+
+const totalKmEl = document.getElementById("totalKm");
+const rateUsedEl = document.getElementById("rateUsed");
+const litresEl = document.getElementById("litres");
+const fuelCostEl = document.getElementById("fuelCost");
+const mileageCostEl = document.getElementById("mileageCost");
+const perKmEl = document.getElementById("perKm");
+const finalEl = document.getElementById("final");
+const profitResultEl = document.getElementById("profitResult");
+const result = document.getElementById("result");
+</script>
+
+</body>
+</html>
